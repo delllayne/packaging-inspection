@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17243a">
+  <title>Приёмка посылок</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="Приёмка посылок, главная"><span class="brand-mark" aria-hidden="true"></span> Приёмка посылок</a>
+      <span class="service-status" id="service-status" role="status" data-state="pending">Подключение</span>
+    </div>
+  </div>
+  <main>
+    <header class="intro">
+      <div>
+        <h1>Осмотр посылки<br class="hero-break"> при приёмке</h1>
+        <p>Проверьте упаковку на пробоины и оформите результат по номеру отправления.</p>
+      </div>
+      <ol class="workflow" aria-label="Ход осмотра">
+        <li id="step-photo" aria-current="step">Фото упаковки</li>
+        <li id="step-wall">Проверка стенки</li>
+        <li id="step-report">Отчёт приёмки</li>
+      </ol>
+    </header>
+
+    <div class="workspace">
+      <section class="panel source-panel" aria-labelledby="source-title">
+        <div class="panel-heading">
+          <h2 id="source-title">Фото упаковки</h2>
+          <label class="button secondary" id="replace-photo" for="file" hidden>Заменить фото</label>
+        </div>
+        <input type="file" id="file" accept="image/jpeg,image/png,image/webp">
+        <div class="placeholder" id="placeholder">
+          <div class="upload-copy">
+            <span class="upload-mark" aria-hidden="true">↑</span>
+            <h3>Загрузите снимок стенки</h3>
+            <p>Перетащите фото сюда или вставьте через <kbd>Ctrl</kbd> + <kbd>V</kbd>.</p>
+            <label class="button primary upload-button" for="file">Выбрать фото</label>
+            <p class="file-formats">JPEG, PNG или WebP · до 16 МБ</p>
+          </div>
+          <button type="button" class="demo" id="try-demo">
+            <img src="/static/parcel-demo.webp" width="640" height="480" alt="" fetchpriority="high">
+            <span>Попробовать на примере <span aria-hidden="true">↗</span></span>
+          </button>
+        </div>
+        <div class="image-stage" id="image-stage" hidden>
+          <div class="photo" id="photo">
+            <img id="image" alt="Фотография стенки коробки">
+            <canvas id="canvas" aria-label="Разметка фотографии стенки"></canvas>
+          </div>
+        </div>
+        <div class="photo-footer">
+          <p id="file-info" class="photo-info" hidden></p>
+          <div class="controls" id="photo-tools" hidden>
+            <button type="button" id="find-wall" disabled>Найти углы</button>
+            <button type="button" id="undo" disabled>Отменить точку</button>
+            <button type="button" id="reset" disabled>Сбросить</button>
+          </div>
+          <p class="photo-tip" id="photo-tip">Снимите одну стенку целиком при хорошем освещении.</p>
+        </div>
+      </section>
+
+      <section class="panel settings" aria-labelledby="settings-title">
+        <h2 id="settings-title">Отправление</h2>
+        <div class="field">
+          <label for="shipment">Номер отправления</label>
+          <input id="shipment" name="shipment" form="report-form" required maxlength="80"
+            autocomplete="off" placeholder="Трек-номер или номер накладной"
+            pattern=".*\S.*" aria-describedby="shipment-hint">
+          <p id="shipment-hint">Нужен для отчёта. Можно указать после анализа.</p>
+        </div>
+        <div class="instructions">
+          <div class="instruction">
+            <span class="instruction-icon wall-icon" aria-hidden="true"></span>
+            <div><h3>Границы стенки</h3><p id="wall-instruction">Проверьте рамку или отметьте четыре угла по часовой стрелке, начиная с верхнего левого.</p></div>
+          </div>
+          <div class="instruction">
+            <span class="instruction-icon puncture-icon" aria-hidden="true"></span>
+            <div><h3 id="mode-title">Поиск пробоин</h3><p id="mode-instruction">Модель отметит пробоины на выбранной стенке.</p></div>
+          </div>
+        </div>
+        <p id="wall-message" class="note" role="status" hidden></p>
+        <p id="error" role="alert" hidden></p>
+        <div id="review-controls" hidden></div>
+        <div class="settings-footer">
+          <button id="close-contour" type="button" disabled hidden>Завершить контур</button>
+          <button id="restart-analysis" type="button" hidden>Вернуться к автоматическому анализу</button>
+          <button id="calculate" class="primary" type="button" disabled><span id="calculate-label">Проверить стенку</span><span aria-hidden="true">→</span></button>
+          <p id="progress" role="status">Загрузите фотографию.</p>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel result" id="result" aria-labelledby="result-title" tabindex="-1" hidden>
+      <div class="result-header">
+        <div>
+          <h2 id="result-title">Результат по стенке</h2>
+          <p id="result-mode"></p>
+          <p id="result-shipment" class="result-shipment" hidden></p>
+        </div>
+        <div class="downloads">
+          <button type="button" id="review" hidden>Проверить разметку</button>
+          <a class="button secondary" id="download" download="inspection.jpg">Скачать фото с разметкой</a>
+        </div>
+      </div>
+      <div class="result-body">
+        <div class="metrics" aria-live="polite">
+          <div><span>Найдено пробоин</span><output id="count">—</output></div>
+          <div><span>Доля площади стенки</span><output id="percent">—</output></div>
+        </div>
+        <div class="preview" id="preview">
+          <img id="preview-image" alt="Выровненная стенка с выделенными пробоинами">
+        </div>
+      </div>
+      <form class="receipt" id="report-form">
+        <h3>Решение по приёмке</h3>
+        <p>Сверьте разметку и осмотрите остальную упаковку перед выбором решения.</p>
+        <div class="receipt-fields">
+          <div class="field">
+            <label for="decision">Решение сотрудника</label>
+            <select id="decision" name="decision" required>
+              <option value="" selected disabled>Выберите решение</option>
+              <option value="accept">Принять отправление</option>
+              <option value="hold">Отложить для дополнительного осмотра</option>
+              <option value="damage">Зафиксировать повреждение упаковки</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="receipt-note">Комментарий <span class="optional">(необязательно)</span></label>
+            <textarea id="receipt-note" name="note" rows="2" maxlength="400"
+              placeholder="Например, прокол на боковой стенке"></textarea>
+          </div>
+        </div>
+        <div class="receipt-actions">
+          <button class="primary" type="submit" id="download-report">Скачать отчёт приёмки</button>
+          <button type="button" id="new-inspection">Следующее отправление</button>
+        </div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

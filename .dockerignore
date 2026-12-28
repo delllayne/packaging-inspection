@@ -1,0 +1,10 @@
+**
+!Dockerfile
+!requirements.txt
+!main.py
+!wall_detection.py
+!static
+!static/**
+!models
+!models/best.pt
+!models/best.json
